@@ -54,6 +54,15 @@ class MambuGroupRole(MambuValueObject):
     """Group member role"""
 
 
+class MambuHoliday(MambuValueObject):
+    """Holiday of the organization.
+
+    A day on which the organization does not operate, part of the holidays
+    configuration managed by
+    :py:obj:`MambuPy.api.mambuholiday.MambuHolidays`.
+    """
+
+
 class MambuDisbursementLoanTransactionInput(MambuValueObject):
     """Disbursment Loan Transaction body"""
 

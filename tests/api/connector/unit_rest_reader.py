@@ -293,6 +293,51 @@ class MambuConnectorReaderREST(unittest.TestCase):
                 MambuError, r"Owner MY_OWNER_TYPE not allowed"):
             mcrest.mambu_get_comments("OWNER_ID", "MY_OWNER_TYPE")
 
+    @mock.patch("MambuPy.api.connector.rest.requests")
+    def test_mambu_organization_get_holidays(self, mock_requests):
+        mock_requests.Session().request().status_code = 200
+
+        mcrest = rest.MambuConnectorREST()
+
+        mcrest.mambu_organization_get_holidays()
+
+        mock_requests.Session().request.assert_called_with(
+            "GET",
+            "https://{}/api/organization/holidays".format(apiurl),
+            params={},
+            data=None,
+            headers=mcrest._headers)
+
+    @mock.patch("MambuPy.api.connector.rest.requests")
+    def test_mambu_organization_get_non_working_days(self, mock_requests):
+        mock_requests.Session().request().status_code = 200
+
+        mcrest = rest.MambuConnectorREST()
+
+        mcrest.mambu_organization_get_non_working_days()
+
+        mock_requests.Session().request.assert_called_with(
+            "GET",
+            "https://{}/api/organization/holidays/nonworkingdays".format(apiurl),
+            params={},
+            data=None,
+            headers=mcrest._headers)
+
+    @mock.patch("MambuPy.api.connector.rest.requests")
+    def test_mambu_organization_get_holiday(self, mock_requests):
+        mock_requests.Session().request().status_code = 200
+
+        mcrest = rest.MambuConnectorREST()
+
+        mcrest.mambu_organization_get_holiday("1")
+
+        mock_requests.Session().request.assert_called_with(
+            "GET",
+            "https://{}/api/organization/holidays/general/1".format(apiurl),
+            params={},
+            data=None,
+            headers=mcrest._headers)
+
 
 if __name__ == "__main__":
     unittest.main()

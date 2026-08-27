@@ -21,6 +21,7 @@ from requests_toolbelt.multipart.encoder import MultipartEncoder
 
 from .mambuconnector import MambuConnector, MambuConnectorReader, MambuConnectorWriter
 from .rest_helpers import _MambuJSONEncoder, _configure_retry_strategy
+from .rest_holidays import MambuConnectorRESTHolidays
 from MambuPy.mambuutil import (
     ALLOWED_UPLOAD_MIMETYPES,
     DETAILSLEVEL,
@@ -85,8 +86,17 @@ class SessionSingleton:
         return self.__session
 
 
-class MambuConnectorREST(MambuConnector, MambuConnectorReader, MambuConnectorWriter):
-    """A connector for Mambu REST API"""
+class MambuConnectorREST(
+    MambuConnectorRESTHolidays,
+    MambuConnector,
+    MambuConnectorReader,
+    MambuConnectorWriter,
+):
+    """A connector for Mambu REST API
+
+    Endpoint mixins come first: their implementations must win over the
+    abstract methods the interfaces declare for them.
+    """
 
     _RETRIES = 5
     _tenant = ""
@@ -239,6 +249,14 @@ url %s, params %s, data %s, headers %s",
         logger.debug("response %s to %s:\n%s", resp, method, resp.content)
 
         return resp.content
+
+    _request = __request
+    """protected alias of the private request method
+
+       Name mangling resolves ``__request`` against the class where it is
+       written, so it is out of reach for an endpoint mixin living in another
+       module. Those mixins call this alias instead.
+    """
 
     def __list_request_args(self, params):
         if not params:

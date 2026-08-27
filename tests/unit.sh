@@ -43,6 +43,7 @@ tests=("unit_mambuconfig.py" \
            "api/unit_mambuproduct.py" \
            "api/unit_mambutask.py" \
            "api/unit_mambutransaction.py" \
+           "api/unit_mambuholiday.py" \
 
            "api/connector/unit_mambuconnector.py" \
            "api/connector/unit_rest.py" \

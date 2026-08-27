@@ -71,6 +71,36 @@ class MambuConnectorReader(unittest.TestCase):
             mambuconnector.MambuConnectorReader.mambu_get_comments(
                 None, "", "")
 
+    def test_mambu_organization_get_holidays(self):
+        self.assertEqual(
+            hasattr(mambuconnector.MambuConnectorReader,
+                    "mambu_organization_get_holidays"),
+            True,
+        )
+        with self.assertRaises(NotImplementedError):
+            mambuconnector.MambuConnectorReader.mambu_organization_get_holidays(
+                None)
+
+    def test_mambu_organization_get_non_working_days(self):
+        self.assertEqual(
+            hasattr(mambuconnector.MambuConnectorReader,
+                    "mambu_organization_get_non_working_days"),
+            True,
+        )
+        with self.assertRaises(NotImplementedError):
+            mambuconnector.MambuConnectorReader.mambu_organization_get_non_working_days(
+                None)
+
+    def test_mambu_organization_get_holiday(self):
+        self.assertEqual(
+            hasattr(mambuconnector.MambuConnectorReader,
+                    "mambu_organization_get_holiday"),
+            True,
+        )
+        with self.assertRaises(NotImplementedError):
+            mambuconnector.MambuConnectorReader.mambu_organization_get_holiday(
+                None, "")
+
 
 class MambuConnectorWriter(unittest.TestCase):
     def test_mambu_update(self):
@@ -203,6 +233,46 @@ class MambuConnectorWriter(unittest.TestCase):
         with self.assertRaises(NotImplementedError):
             mambuconnector.MambuConnectorWriter.mambu_loantransaction_adjust(
                 None, "", "")
+
+    def test_mambu_organization_update_holidays(self):
+        self.assertEqual(
+            hasattr(mambuconnector.MambuConnectorWriter,
+                    "mambu_organization_update_holidays"),
+            True,
+        )
+        with self.assertRaises(NotImplementedError):
+            mambuconnector.MambuConnectorWriter.mambu_organization_update_holidays(
+                None, {})
+
+    def test_mambu_organization_update_non_working_days(self):
+        self.assertEqual(
+            hasattr(mambuconnector.MambuConnectorWriter,
+                    "mambu_organization_update_non_working_days"),
+            True,
+        )
+        with self.assertRaises(NotImplementedError):
+            mambuconnector.MambuConnectorWriter.mambu_organization_update_non_working_days(
+                None, [])
+
+    def test_mambu_organization_create_holidays(self):
+        self.assertEqual(
+            hasattr(mambuconnector.MambuConnectorWriter,
+                    "mambu_organization_create_holidays"),
+            True,
+        )
+        with self.assertRaises(NotImplementedError):
+            mambuconnector.MambuConnectorWriter.mambu_organization_create_holidays(
+                None, [])
+
+    def test_mambu_organization_delete_holiday(self):
+        self.assertEqual(
+            hasattr(mambuconnector.MambuConnectorWriter,
+                    "mambu_organization_delete_holiday"),
+            True,
+        )
+        with self.assertRaises(NotImplementedError):
+            mambuconnector.MambuConnectorWriter.mambu_organization_delete_holiday(
+                None, "")
 
 
 if __name__ == "__main__":

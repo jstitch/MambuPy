@@ -605,6 +605,97 @@ class MambuConnectorWriterREST(unittest.TestCase):
             headers=mcrest._headers
         )
 
+    @mock.patch("MambuPy.api.connector.rest.requests")
+    @mock.patch("MambuPy.api.connector.rest.uuid")
+    def test_mambu_organization_update_holidays(self, mock_uuid, mock_requests):
+        mock_uuid.uuid4.return_value = "r2d2-n-c3pO-BB8"
+        mock_requests.Session().request().status_code = 200
+
+        mcrest = rest.MambuConnectorREST()
+        mcrest._headers["Content-Type"] = "application/json"
+        mcrest._headers["Idempotency-Key"] = "r2d2-n-c3pO-BB8"
+
+        mcrest.mambu_organization_update_holidays(
+            holidays={
+                "holidays": [{"id": "1", "name": "New Year's Day",
+                              "date": "2026-01-01"}],
+                "nonWorkingDays": ["SUNDAY"],
+            },
+        )
+
+        mock_requests.Session().request.assert_called_with(
+            "PUT",
+            "https://{}/api/organization/holidays".format(apiurl),
+            params={},
+            data='{"holidays": [{"id": "1", "name": "New Year\'s Day",'
+                 ' "date": "2026-01-01"}], "nonWorkingDays": ["SUNDAY"]}',
+            headers=mcrest._headers
+        )
+
+    @mock.patch("MambuPy.api.connector.rest.requests")
+    @mock.patch("MambuPy.api.connector.rest.uuid")
+    def test_mambu_organization_update_non_working_days(self, mock_uuid, mock_requests):
+        mock_uuid.uuid4.return_value = "r2d2-n-c3pO-BB8"
+        mock_requests.Session().request().status_code = 200
+
+        mcrest = rest.MambuConnectorREST()
+        mcrest._headers["Content-Type"] = "application/json"
+        mcrest._headers["Idempotency-Key"] = "r2d2-n-c3pO-BB8"
+
+        mcrest.mambu_organization_update_non_working_days(
+            nonWorkingDays=["SATURDAY", "SUNDAY"],
+        )
+
+        mock_requests.Session().request.assert_called_with(
+            "PUT",
+            "https://{}/api/organization/holidays/nonworkingdays".format(apiurl),
+            params={},
+            data='{"nonWorkingDays": ["SATURDAY", "SUNDAY"]}',
+            headers=mcrest._headers
+        )
+
+    @mock.patch("MambuPy.api.connector.rest.requests")
+    @mock.patch("MambuPy.api.connector.rest.uuid")
+    def test_mambu_organization_create_holidays(self, mock_uuid, mock_requests):
+        mock_uuid.uuid4.return_value = "r2d2-n-c3pO-BB8"
+        mock_requests.Session().request().status_code = 201
+
+        mcrest = rest.MambuConnectorREST()
+        mcrest._headers["Content-Type"] = "application/json"
+        mcrest._headers["Idempotency-Key"] = "r2d2-n-c3pO-BB8"
+
+        mcrest.mambu_organization_create_holidays(
+            holidays=[{"name": "Labour Day", "date": "2026-05-01",
+                       "isAnnuallyRecurring": "true"}],
+        )
+
+        mock_requests.Session().request.assert_called_with(
+            "POST",
+            "https://{}/api/organization/holidays/general".format(apiurl),
+            params={},
+            data='[{"name": "Labour Day", "date": "2026-05-01",'
+                 ' "isAnnuallyRecurring": "true"}]',
+            headers=mcrest._headers
+        )
+
+    @mock.patch("MambuPy.api.connector.rest.requests")
+    @mock.patch("MambuPy.api.connector.rest.uuid")
+    def test_mambu_organization_delete_holiday(self, mock_uuid, mock_requests):
+        mock_uuid.uuid4.return_value = "r2d2-n-c3pO-BB8"
+        mock_requests.Session().request().status_code = 204
+
+        mcrest = rest.MambuConnectorREST()
+
+        mcrest.mambu_organization_delete_holiday("1")
+
+        mock_requests.Session().request.assert_called_with(
+            "DELETE",
+            "https://{}/api/organization/holidays/general/1".format(apiurl),
+            params={},
+            data=None,
+            headers=mcrest._headers
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

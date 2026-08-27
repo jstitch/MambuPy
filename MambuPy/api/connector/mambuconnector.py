@@ -138,6 +138,28 @@ class MambuConnectorReader(ABC):
         """
         raise NotImplementedError
 
+    @abstractmethod
+    def mambu_organization_get_holidays(self):
+        """Retrieves the holidays of the organization.
+
+        Both the general holidays and the non-working days of the week.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
+    def mambu_organization_get_non_working_days(self):
+        """Retrieves the non-working days of the week of the organization."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def mambu_organization_get_holiday(self, holidayid):
+        """Retrieves a single general holiday of the organization.
+
+        Args:
+          holidayid (str): the id or encoded key of the holiday
+        """
+        raise NotImplementedError
+
 
 class MambuConnectorWriter(ABC):
     """Interface for Writers.
@@ -324,5 +346,53 @@ class MambuConnectorWriter(ABC):
         Args:
           transactionid (str): the id or encoded key of the loan transaction
           notes (str): notes to associate to the transaction adjustment in Mambu
+        """
+        raise NotImplementedError
+
+    @abstractmethod
+    def mambu_organization_update_holidays(self, holidays):
+        """Updates the holidays of the organization
+
+        Mambu replaces the whole configuration with the one given, so the
+        complete set of holidays and non-working days must be sent, not just
+        the modified ones.
+
+        Args:
+          holidays (dict): holidays of the organization, complying with
+                   Mambu's schema
+        """
+        raise NotImplementedError
+
+    @abstractmethod
+    def mambu_organization_update_non_working_days(self, nonWorkingDays):
+        """Updates the non-working days of the week of the organization
+
+        Mambu replaces the whole set with the days given.
+
+        Args:
+          nonWorkingDays (list of str): days of the week on which the
+                         organization does not operate
+        """
+        raise NotImplementedError
+
+    @abstractmethod
+    def mambu_organization_create_holidays(self, holidays):
+        """Creates general holidays for the organization
+
+        Mambu adds them to the ones already configured, all in a single
+        request.
+
+        Args:
+          holidays (list of dict): the holidays to create, complying with
+                   Mambu's schema
+        """
+        raise NotImplementedError
+
+    @abstractmethod
+    def mambu_organization_delete_holiday(self, holidayid):
+        """Deletes a general holiday of the organization
+
+        Args:
+          holidayid (str): the id of the holiday to be deleted
         """
         raise NotImplementedError

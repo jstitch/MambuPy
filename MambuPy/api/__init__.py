@@ -20,6 +20,7 @@ Objects using `Mambu REST API <https://api.mambu.com/?python>`_
     MambuPy.api.mambuuser
     MambuPy.api.mambutask
     MambuPy.api.mambucustomfield
+    MambuPy.api.mambuholiday
 
 Entities use the Mixin pattern to acquire functionality.
 """
