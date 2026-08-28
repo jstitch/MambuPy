@@ -3,6 +3,25 @@ Release Notes
 
 Release
 -------
+* v2.5.0
+  - feat: new MambuHolidays object for the holidays of the organization,
+    covering GET/PUT /organization/holidays, GET/PUT
+    /organization/holidays/nonworkingdays and POST, GET and DELETE on
+    /organization/holidays/general. It holds the general holidays, as
+    MambuHoliday value objects, together with the non-working days of the
+    week, and offers get, refresh, update, get_non_working_days,
+    update_non_working_days, get_holiday, add_holidays and delete_holiday.
+    It is not a MambuEntity: Mambu exposes the holidays as a single
+    configuration of the organization, with no id to get one by and nothing
+    to list or search. Holidays are processed asynchronously, so an
+    operation sent while a previous one is still running fails with
+    errorCode 3633, ANOTHER_TASK_IN_PROGRESS; the error is transient and
+    the library does not retry on its own
+  - refactor: the connector methods for those endpoints live in their own
+    rest_holidays.py module, as a mixin that MambuConnectorREST inherits;
+    connector.mambu_organization_* keeps resolving as before.
+    MambuConnectorREST gains _request, a protected alias of its private
+    request method, so endpoint mixins defined in other modules can reach it
 * v2.4.0
   - feat: new update_schedule action for loan accounts, wrapping
     PUT /loans/{loanAccountId}/schedule so a schedule retrieved with
