@@ -3,6 +3,17 @@ Release Notes
 
 Release
 -------
+* v2.5.1
+  - fix: the REST connector keeps request bodies and query params out of
+    its error logs. On HTTP errors, retry exhaustion and unknown exceptions
+    it no longer logs the request params, the body, the headers or the URL
+    with its query string; it logs the method, the URL without query and
+    what failed: Mambu's errorCode (status) - errorReason (errorSource) for
+    HTTP errors, the exception type and message for the rest. The response
+    body and the traceback move to DEBUG, so logger.exception becomes
+    logger.error plus the traceback at DEBUG. The messages of MambuCommError
+    strip query strings the same way, through the new _without_query helper
+    in rest_helpers.py
 * v2.5.0
   - feat: new MambuHolidays object for the holidays of the organization,
     covering GET/PUT /organization/holidays, GET/PUT
