@@ -8,6 +8,7 @@
 import datetime
 import enum
 import json
+import re
 from decimal import Decimal
 
 from requests.adapters import HTTPAdapter
@@ -25,6 +26,15 @@ class _MambuJSONEncoder(json.JSONEncoder):
         if isinstance(obj, Decimal):
             return float(obj)
         return super().default(obj)
+
+
+def _without_query(text):
+    """Strip the query string from every URL found in text.
+
+    The messages of requests' exceptions embed the full URL, query string
+    included, and query params carry personal data as often as a body does.
+    """
+    return re.sub(r"\?\S*", "?...", text)
 
 
 def _configure_retry_strategy(session, retries=5):

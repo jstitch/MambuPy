@@ -20,7 +20,7 @@ import requests
 from requests_toolbelt.multipart.encoder import MultipartEncoder
 
 from .mambuconnector import MambuConnector, MambuConnectorReader, MambuConnectorWriter
-from .rest_helpers import _MambuJSONEncoder, _configure_retry_strategy
+from .rest_helpers import _MambuJSONEncoder, _configure_retry_strategy, _without_query
 from .rest_holidays import MambuConnectorRESTHolidays
 from MambuPy.mambuutil import (
     ALLOWED_UPLOAD_MIMETYPES,
@@ -179,17 +179,10 @@ url %s, params %s, data %s, headers %s",
                 _configure_retry_strategy(http, self._RETRIES)
                 resp = http.request(method, url, params=params, data=data, headers=headers)
             resp.raise_for_status()
-        except requests.exceptions.HTTPError as httperr:
-            logger.warning(
-                "%s on %s request: params %s, data %s, headers %s",
-                str(httperr),
-                method,
-                params,
-                data,
-                [(k, v) for k, v in headers.items() if k != "Authorization"],
-            )
-            if hasattr(resp, "content"):  # pragma: no cover
-                logger.warning("HTTPError, resp content: %s", resp.content)
+        except requests.exceptions.HTTPError:
+            # body and params stay out of the logs above DEBUG: they carry
+            # personal data as often as not. Mambu's error says what failed.
+            logger.debug("HTTPError, resp content: %s", resp.content)
             try:
                 content = orjson.loads(resp.content.decode())
             except ValueError:
@@ -206,45 +199,43 @@ url %s, params %s, data %s, headers %s",
                 error = content["errors"][0]
             except KeyError:
                 error = content
-            raise MambuError(
-                "{} ({}) - {}{}".format(
-                    error["errorCode"] if "errorCode" in error else error["returnCode"],
-                    resp.status_code,
-                    (
-                        error["errorReason"]
-                        if "errorReason" in error
-                        else error["returnStatus"]
-                    ),
-                    " (" + error["errorSource"] + ")" if "errorSource" in error else "",
-                )
+            message = "{} ({}) - {}{}".format(
+                error["errorCode"] if "errorCode" in error else error["returnCode"],
+                resp.status_code,
+                (
+                    error["errorReason"]
+                    if "errorReason" in error
+                    else error["returnStatus"]
+                ),
+                " (" + error["errorSource"] + ")" if "errorSource" in error else "",
             )
-        except requests.exceptions.RetryError as rerr:  # pragma: no cover
+            logger.warning("%s on %s request to %s", message, method, url)
+            raise MambuError(message)
+        except requests.exceptions.RetryError as rerr:
             logger.error(
-                "%s MambuCommError on %s request: url %s, params %s, data %s, headers %s",
-                str(rerr),
+                "%s MambuCommError on %s request to %s",
+                _without_query(str(rerr)),
                 method,
                 url,
-                params,
-                data,
-                [(k, v) for k, v in headers.items() if k != "Authorization"],
             )
             raise MambuCommError(
-                "COMM Error: I cannot communicate with Mambu: {}".format(rerr)
+                "COMM Error: I cannot communicate with Mambu: {}".format(
+                    _without_query(str(rerr)))
             )
         except Exception as ex:
-            logger.exception(
-                "%s Exception (%s) on %s request: url %s, params %s, data %s, headers %s",
-                str(ex),
+            # no logger.exception: the traceback repeats the message, URL and
+            # query string included. It is kept for DEBUG.
+            logger.error(
+                "%s: %s (%s) on %s request to %s",
+                type(ex).__name__,
+                _without_query(str(ex)),
                 resp,
                 method,
                 url,
-                params,
-                data,
-                [(k, v) for k, v in headers.items() if k != "Authorization"],
             )
-            if hasattr(resp, "content"):  # pragma: no cover
-                logger.error("Exception, resp content: %s", resp.content)
-            raise MambuCommError("Unknown comm error with Mambu: {}".format(ex))
+            logger.debug("Exception, resp content: %s", getattr(resp, "content", ""), exc_info=True)
+            raise MambuCommError(
+                "Unknown comm error with Mambu: {}".format(_without_query(str(ex))))
 
         logger.debug("response %s to %s:\n%s", resp, method, resp.content)
 

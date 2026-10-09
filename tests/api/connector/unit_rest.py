@@ -366,6 +366,69 @@ class MambuConnectorREST(unittest.TestCase):
             mcrest.__request("GET", "someURL")
         self.assertEqual(mock_requests.Session().request.call_count, 1)
 
+    def _assert_logs_leak_nothing(self, expected):
+        """the request body and query params never reach the logs.
+
+        Request payloads are personal data more often than not (clients
+        searched by their names, ids, birth dates). They may be logged at
+        DEBUG, which is opt-in, but never at the levels a production setup
+        keeps.
+        """
+        logging.disable(logging.NOTSET)
+        self.addCleanup(logging.disable, logging.CRITICAL)
+        mcrest = rest.MambuConnectorREST()
+        logger_name = "MambuPy.api.connector.rest"
+        expected_exceptions = (MambuError, MambuCommError)
+        with self.assertLogs(logger_name, level="WARNING") as logs, \
+                self.assertRaises(expected_exceptions):
+            mcrest.__request(
+                "POST",
+                "https://domain.mambu.com/api/clients:search",
+                params={"detailsLevel": "SECRETPARAM"},
+                data={"filterCriteria": [{"value": "SECRETBODY"}]},
+            )
+        output = "\n".join(logs.output)
+        self.assertNotIn("SECRETPARAM", output)
+        self.assertNotIn("SECRETBODY", output)
+        for text in expected:
+            self.assertIn(text, output)
+
+    @mock.patch("MambuPy.api.connector.rest.requests")
+    def test_mambu___request_error_logs_leak_no_request_data(self, mock_requests):
+        mock_requests.exceptions.HTTPError = requests.exceptions.HTTPError
+        mock_requests.exceptions.RetryError = requests.exceptions.RetryError
+        query_url = (
+            "https://domain.mambu.com/api/clients:search?detailsLevel=SECRETPARAM")
+
+        # HTTP error: Mambu's error code and reason are kept, as is the path
+        mock_requests.Session().request().status_code = 400
+        mock_requests.Session().request().content = b"""
+{"errors":
+    [{"errorCode": 2101,
+      "errorReason": "INVALID_FILTER_ELEMENT"}]}
+"""
+        mock_requests.Session().request().raise_for_status.side_effect = \
+            requests.exceptions.HTTPError(
+                "400 Client Error: Bad Request for url: " + query_url)
+        self._assert_logs_leak_nothing(
+            ["2101", "INVALID_FILTER_ELEMENT", "/api/clients:search", "400"])
+
+        # retries exhausted
+        mock_requests.Session().request.side_effect = \
+            requests.exceptions.RetryError(
+                "Max retries exceeded with url: " + query_url
+                + " (Caused by ResponseError('too many 500 error responses'))")
+        self._assert_logs_leak_nothing(
+            ["MambuCommError on POST", "/api/clients:search",
+             "too many 500 error responses"])
+
+        # any other exception
+        mock_requests.Session().request.side_effect = \
+            requests.exceptions.RequestException(
+                "Connection aborted for url: " + query_url)
+        self._assert_logs_leak_nothing(
+            ["RequestException: Connection aborted", "/api/clients:search"])
+
     @mock.patch("MambuPy.api.connector.rest.requests")
     def test_mambu___list_request(self, mock_requests):
         mock_requests.Session().request().status_code = 200
