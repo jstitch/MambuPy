@@ -650,24 +650,28 @@ url %s, params %s, data %s, headers %s",
             raise MambuError("{} mimetype not supported".format(filename))
         if os.path.getsize(filename) > MAX_UPLOAD_SIZE:
             raise MambuError("{} exceeds {} bytes".format(filename, MAX_UPLOAD_SIZE))
-        data = {
-            "ownerType": owner_type,
-            "id": entid,
-            "name": name,
-            "notes": notes,
-            "file": (
-                os.path.basename(filename),
-                open(filename, "rb"),
-                mimetypes.guess_type(filename)[0],
-            ),
-        }
+        with open(filename, "rb") as docfile:
+            data = {
+                "ownerType": owner_type,
+                "id": entid,
+                "name": name,
+                "notes": notes,
+                "file": (
+                    os.path.basename(filename),
+                    docfile,
+                    mimetypes.guess_type(filename)[0],
+                ),
+            }
 
-        encoder = MultipartEncoder(fields=data)
+            encoder = MultipartEncoder(fields=data)
+            # bytes, not the encoder stream: urllib3 does not rewind it, so
+            # every retry would go out with Content-Length but an empty body
+            body = encoder.to_string()
 
         url = "https://{}/api/documents".format(self._tenant)
 
         return self.__request(
-            "POST", url, data=encoder, content_type=encoder.content_type
+            "POST", url, data=body, content_type=encoder.content_type
         )
 
     def mambu_get_documents_metadata(

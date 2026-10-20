@@ -238,6 +238,7 @@ class MambuConnectorWriterREST(unittest.TestCase):
         mock_requests.Session().request().status_code = 200
         encoder = lambda: None
         encoder.content_type = "multipart/form-data; boundary=outer_rim"
+        encoder.to_string = lambda: b"multipart body"
         mock_multipartencoder.return_value = encoder
 
         mcrest = rest.MambuConnectorREST()
@@ -253,7 +254,7 @@ class MambuConnectorWriterREST(unittest.TestCase):
             "POST",
             "https://{}/api/documents".format(apiurl),
             params={},
-            data=encoder,
+            data=b"multipart body",
             headers=headers,
         )
         mock_multipartencoder.assert_called_with(
@@ -262,9 +263,33 @@ class MambuConnectorWriterREST(unittest.TestCase):
                 "id": "Yoda",
                 "name": "my_selfie.png",
                 "notes": "Some selfie",
-                "file": ("selfie.png", mock_open("/tmp/selfie.png", "rb"), "image/png"),
+                "file": (
+                    "selfie.png",
+                    mock_open("/tmp/selfie.png", "rb").__enter__(),
+                    "image/png",
+                ),
             }
         )
+        mock_open("/tmp/selfie.png", "rb").__exit__.assert_called_once()
+
+    @mock.patch("MambuPy.api.connector.rest.uuid")
+    @mock.patch("MambuPy.api.connector.rest.requests")
+    def test_mambu_upload_document_body_is_replayable(self, mock_requests, mock_uuid):
+        """The body is sent as bytes so urllib3 retries resend the whole file."""
+        with open("/tmp/selfie.png", "wb") as f:
+            f.write(b"yoda yo yo")
+        mock_uuid.uuid4.return_value = "r2d2-n-c3pO"
+        mock_requests.Session().request().status_code = 200
+
+        mcrest = rest.MambuConnectorREST()
+
+        mcrest.mambu_upload_document(
+            "JEDI_ORDER", "Yoda", "/tmp/selfie.png", "my_selfie.png", "Some selfie"
+        )
+
+        body = mock_requests.Session().request.call_args[1]["data"]
+        self.assertIsInstance(body, bytes)
+        self.assertIn(b"yoda yo yo", body)
 
     def test_mambu_upload_document_mambu_restrictions(self):
         mcrest = rest.MambuConnectorREST()
