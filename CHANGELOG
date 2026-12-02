@@ -3,6 +3,20 @@ Release Notes
 
 Release
 -------
+* v2.5.2
+  - fix: requests and orjson stop being pinned to versions with published
+    advisories. On Python 3.8+ they become minimum versions,
+    requests>=2.32.4 and orjson>=3.9.15, so the resolver picks the newest
+    release each Python supports (on 3.10+ one with no known advisories).
+    On Python 3.7 the pins stay at requests==2.31.0 and orjson==3.9.7
+    through environment markers: no patched release supports 3.7.
+    requires-python stays at >=3.7
+  - fix: mambu_upload_document sends the multipart body as bytes instead
+    of the MultipartEncoder stream. urllib3 does not rewind the stream, so
+    every retry went out with an empty body and Mambu held the connection
+    until it timed out. Retries reuse the same Idempotency-Key, which Mambu
+    honors on /api/documents
+  - chore: uv.lock is under version control
 * v2.5.1
   - fix: the REST connector keeps request bodies and query params out of
     its error logs. On HTTP errors, retry exhaustion and unknown exceptions
